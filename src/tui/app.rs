@@ -36,12 +36,14 @@ impl App {
 
     /// Active (non-empty) text lines
     pub fn active_lines(&self) -> Vec<&str> {
-        let v: Vec<&str> = self.lines.iter()
-            .map(|s| s.as_str())
-            .collect();
+        let v: Vec<&str> = self.lines.iter().map(|s| s.as_str()).collect();
         // Keep at least 1 line
         let non_empty: Vec<&str> = v.iter().copied().filter(|s| !s.is_empty()).collect();
-        if non_empty.is_empty() { vec![""] } else { non_empty }
+        if non_empty.is_empty() {
+            vec![""]
+        } else {
+            non_empty
+        }
     }
 
     /// Rebuild the preview bitmap from current text

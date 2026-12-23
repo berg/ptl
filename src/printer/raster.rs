@@ -36,7 +36,7 @@ impl RasterLine {
         self.0[15 - (pixel / 8)] |= 1 << (pixel % 8);
     }
 
-/// Encode for standard (non-PackBits) printers:
+    /// Encode for standard (non-PackBits) printers:
     ///   0x47 [0x10] 0x00 [16 bytes]
     pub fn encode_standard(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(19);
@@ -54,9 +54,9 @@ impl RasterLine {
     pub fn encode_packbits(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(20);
         out.push(0x47);
-        out.push(17);   // total payload length (1 header + 16 data)
+        out.push(17); // total payload length (1 header + 16 data)
         out.push(0x00); // reserved
-        out.push(15);   // PackBits: literal run of 15+1 = 16 bytes
+        out.push(15); // PackBits: literal run of 15+1 = 16 bytes
         out.extend_from_slice(&self.0);
         out
     }

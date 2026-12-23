@@ -1,9 +1,9 @@
 use ratatui::{
-    Frame,
     layout::{Constraint, Direction, Layout, Rect},
     style::{Color, Modifier, Style},
     text::{Line, Span},
     widgets::{Block, Borders, Paragraph},
+    Frame,
 };
 
 use super::app::App;
@@ -14,9 +14,9 @@ pub fn draw(frame: &mut Frame, app: &App) {
     let chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
-            Constraint::Min(6),     // preview
-            Constraint::Length(8),  // edit pane
-            Constraint::Length(3),  // status/help bar
+            Constraint::Min(6),    // preview
+            Constraint::Length(8), // edit pane
+            Constraint::Length(3), // status/help bar
         ])
         .split(area);
 
@@ -58,15 +58,12 @@ fn draw_preview(frame: &mut Frame, app: &App, area: Rect) {
                 let bot = bm.get_pixel(px_x.min(bm.width - 1), bot_px_y.min(bm.height - 1)) > 0;
 
                 let (ch, fg, bg) = match (top, bot) {
-                    (true, true)   => ('█', Color::Black, Color::White),
-                    (true, false)  => ('▀', Color::Black, Color::White),
-                    (false, true)  => ('▄', Color::Black, Color::White),
+                    (true, true) => ('█', Color::Black, Color::White),
+                    (true, false) => ('▀', Color::Black, Color::White),
+                    (false, true) => ('▄', Color::Black, Color::White),
                     (false, false) => (' ', Color::White, Color::White),
                 };
-                spans.push(Span::styled(
-                    ch.to_string(),
-                    Style::default().fg(fg).bg(bg),
-                ));
+                spans.push(Span::styled(ch.to_string(), Style::default().fg(fg).bg(bg)));
             }
             lines.push(Line::from(spans));
         }
@@ -83,9 +80,7 @@ fn draw_preview(frame: &mut Frame, app: &App, area: Rect) {
 }
 
 fn draw_editor(frame: &mut Frame, app: &App, area: Rect) {
-    let block = Block::default()
-        .title(" Edit Label ")
-        .borders(Borders::ALL);
+    let block = Block::default().title(" Edit Label ").borders(Borders::ALL);
     let inner = block.inner(area);
     frame.render_widget(block, area);
 
@@ -101,7 +96,9 @@ fn draw_editor(frame: &mut Frame, app: &App, area: Rect) {
         let content = format!("{label}{text}{}", if focused { "█" } else { "" });
 
         let style = if focused {
-            Style::default().add_modifier(Modifier::BOLD).fg(Color::Yellow)
+            Style::default()
+                .add_modifier(Modifier::BOLD)
+                .fg(Color::Yellow)
         } else {
             Style::default().fg(Color::White)
         };
@@ -116,7 +113,8 @@ fn draw_statusbar(frame: &mut Frame, app: &App, area: Rect) {
     let font_info = format!(
         "Font: {}  Size: {}",
         app.font,
-        app.fontsize.map_or("auto".to_string(), |s| format!("{:.0}px", s))
+        app.fontsize
+            .map_or("auto".to_string(), |s| format!("{:.0}px", s))
     );
     let msg = if app.status_msg.is_empty() {
         format!("{tape_info}  {font_info}")

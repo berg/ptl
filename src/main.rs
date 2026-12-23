@@ -7,7 +7,7 @@ mod tui;
 use std::io::BufRead;
 use std::path::PathBuf;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{bail, Context, Result};
 use clap::Parser;
 use log::debug;
 use serde::Deserialize;
@@ -15,8 +15,8 @@ use serde::Deserialize;
 use config::Config;
 use error::PtlError;
 use printer::PtouchDevice;
-use render::LabelBitmap;
 use render::compose::{make_cutmark, make_padding};
+use render::LabelBitmap;
 
 // ---------------------------------------------------------------------------
 // CLI
@@ -153,14 +153,24 @@ fn main() -> Result<()> {
 
     let config_path = cli.config.clone().or_else(Config::default_path);
     let mut config = match &config_path {
-        Some(p) => Config::load(p).with_context(|| format!("Loading config from {}", p.display()))?,
+        Some(p) => {
+            Config::load(p).with_context(|| format!("Loading config from {}", p.display()))?
+        }
         None => Config::default(),
     };
 
-    if let Some(f) = cli.font    { config.font = f; }
-    if let Some(s) = cli.fontsize { config.fontsize = Some(s); }
-    if let Some(d) = cli.device  { config.device = Some(d); }
-    if cli.no_precut { config.precut = false; }
+    if let Some(f) = cli.font {
+        config.font = f;
+    }
+    if let Some(s) = cli.fontsize {
+        config.fontsize = Some(s);
+    }
+    if let Some(d) = cli.device {
+        config.device = Some(d);
+    }
+    if cli.no_precut {
+        config.precut = false;
+    }
 
     // --- dispatch -----------------------------------------------------------
 
@@ -211,14 +221,27 @@ fn cmd_info(config: &Config) -> Result<()> {
     println!("USB:          {:04x}:{:04x}", dev.info.vid, dev.info.pid);
     println!("DPI:          {}", dev.info.dpi);
     println!("Max pixels:   {}", dev.info.max_px);
-    println!("Precut:       {}", if dev.supports_precut() { "supported" } else { "not supported" });
+    println!(
+        "Precut:       {}",
+        if dev.supports_precut() {
+            "supported"
+        } else {
+            "not supported"
+        }
+    );
     println!();
-    println!("Tape width:   {}mm ({} pixels)", dev.status.media_width_mm, dev.tape_width_px);
+    println!(
+        "Tape width:   {}mm ({} pixels)",
+        dev.status.media_width_mm, dev.tape_width_px
+    );
     println!("Media type:   {}", dev.status.media_type_name());
     println!("Tape color:   {}", dev.status.tape_color_name());
     println!("Text color:   {}", dev.status.text_color_name());
     println!("Mode:         0x{:02x}", dev.status.mode);
-    println!("Status type:  0x{:02x}  Phase: 0x{:02x}", dev.status.status_type, dev.status.phase_type);
+    println!(
+        "Status type:  0x{:02x}  Phase: 0x{:02x}",
+        dev.status.status_type, dev.status.phase_type
+    );
     if dev.status.error != 0 {
         println!("Error:        0x{:04x}", dev.status.error);
     }
@@ -245,15 +268,29 @@ fn cmd_print(
     let composed = compose_labels(label_bitmaps, pad, cut, tape_px);
 
     if let Some(out_path) = output {
-        composed.save_png(out_path)
+        composed
+            .save_png(out_path)
             .with_context(|| format!("Writing PNG to {}", out_path.display()))?;
-        println!("Wrote {} ({}×{}px)", out_path.display(), composed.width, composed.height);
+        println!(
+            "Wrote {} ({}×{}px)",
+            out_path.display(),
+            composed.width,
+            composed.height
+        );
     } else {
         let dev = printer.expect("printer open for non-PNG output");
         if config.precut && !dev.supports_precut() {
-            debug!("{} has no precut support; leader stays on the label", dev.info.name);
+            debug!(
+                "{} has no precut support; leader stays on the label",
+                dev.info.name
+            );
         }
-        dev.print_bitmap(&composed.pixels, composed.width, composed.height, config.precut)?;
+        dev.print_bitmap(
+            &composed.pixels,
+            composed.width,
+            composed.height,
+            config.precut,
+        )?;
         println!("Printed ({}×{}px)", composed.width, composed.height);
     }
     Ok(())
@@ -280,14 +317,21 @@ fn render_spec(spec: &LabelSpec, config: &Config, tape_px: u32) -> Result<LabelB
         let bm = render::image::load_png(path)
             .with_context(|| format!("Loading image {}", path.display()))?;
         if bm.height > tape_px {
-            return Err(PtlError::ImageTooWide { image_px: bm.height, tape_px }.into());
+            return Err(PtlError::ImageTooWide {
+                image_px: bm.height,
+                tape_px,
+            }
+            .into());
         }
         segments.push(bm);
     }
 
     segments
         .into_iter()
-        .reduce(|mut a, b| { a.append(&b); a })
+        .reduce(|mut a, b| {
+            a.append(&b);
+            a
+        })
         .ok_or_else(|| anyhow::anyhow!("Empty label spec"))
 }
 
@@ -379,7 +423,10 @@ fn open_or_default_tape(
     png_mode: bool,
 ) -> Result<(u32, Option<PtouchDevice>)> {
     match PtouchDevice::open(preferred) {
-        Ok(dev) => { let px = dev.tape_width_px; Ok((px, Some(dev))) }
+        Ok(dev) => {
+            let px = dev.tape_width_px;
+            Ok((px, Some(dev)))
+        }
         Err(e) if png_mode => {
             eprintln!("No printer found ({e}); assuming 24mm tape (128px) for PNG output.");
             Ok((128, None))

@@ -1,10 +1,8 @@
-use cosmic_text::{
-    Attrs, Buffer, Color, Family, FontSystem, Metrics, Shaping, SwashCache,
-};
+use cosmic_text::{Attrs, Buffer, Color, Family, FontSystem, Metrics, Shaping, SwashCache};
 use log::debug;
 
-use crate::error::PtlError;
 use super::LabelBitmap;
+use crate::error::PtlError;
 
 /// Render one or more lines of text into a LabelBitmap that fits within
 /// `tape_width_px` pixels tall.
@@ -133,25 +131,36 @@ fn render_line_into(
     metrics: Metrics,
     y_offset: i32,
 ) -> Result<(), PtlError> {
-    let mut buffer = make_buffer(font_system, text, font_name, metrics, Some(bitmap.width as f32));
+    let mut buffer = make_buffer(
+        font_system,
+        text,
+        font_name,
+        metrics,
+        Some(bitmap.width as f32),
+    );
     buffer.shape_until_scroll(font_system, false);
 
-    buffer.draw(font_system, swash_cache, Color::rgb(0, 0, 0), |x, y, w, h, color| {
-        // color.a() is the coverage alpha (0=transparent, 255=opaque)
-        if color.a() < 64 {
-            return;
-        }
-        let py = y_offset + y;
-        for dy in 0..h as i32 {
-            for dx in 0..w as i32 {
-                let px = x + dx;
-                let prow = py + dy;
-                if px >= 0 && prow >= 0 {
-                    bitmap.set_pixel(px as u32, prow as u32);
+    buffer.draw(
+        font_system,
+        swash_cache,
+        Color::rgb(0, 0, 0),
+        |x, y, w, h, color| {
+            // color.a() is the coverage alpha (0=transparent, 255=opaque)
+            if color.a() < 64 {
+                return;
+            }
+            let py = y_offset + y;
+            for dy in 0..h as i32 {
+                for dx in 0..w as i32 {
+                    let px = x + dx;
+                    let prow = py + dy;
+                    if px >= 0 && prow >= 0 {
+                        bitmap.set_pixel(px as u32, prow as u32);
+                    }
                 }
             }
-        }
-    });
+        },
+    );
 
     Ok(())
 }
@@ -164,18 +173,20 @@ fn make_buffer(
     metrics: Metrics,
     width: Option<f32>,
 ) -> Buffer {
-    let attrs = if font_name.starts_with('/') || font_name.ends_with(".ttf") || font_name.ends_with(".otf") {
-        // Absolute path — cosmic-text uses Family::Name for lookup; the font must
-        // have already been loaded into the FontSystem. We load it on demand below.
-        Attrs::new().family(Family::Name(font_name))
-    } else {
-        match font_name.to_lowercase().as_str() {
-            "sans-serif" | "sans" => Attrs::new().family(Family::SansSerif),
-            "serif" => Attrs::new().family(Family::Serif),
-            "monospace" | "mono" => Attrs::new().family(Family::Monospace),
-            _ => Attrs::new().family(Family::Name(font_name)),
-        }
-    };
+    let attrs =
+        if font_name.starts_with('/') || font_name.ends_with(".ttf") || font_name.ends_with(".otf")
+        {
+            // Absolute path — cosmic-text uses Family::Name for lookup; the font must
+            // have already been loaded into the FontSystem. We load it on demand below.
+            Attrs::new().family(Family::Name(font_name))
+        } else {
+            match font_name.to_lowercase().as_str() {
+                "sans-serif" | "sans" => Attrs::new().family(Family::SansSerif),
+                "serif" => Attrs::new().family(Family::Serif),
+                "monospace" | "mono" => Attrs::new().family(Family::Monospace),
+                _ => Attrs::new().family(Family::Name(font_name)),
+            }
+        };
 
     let mut buffer = Buffer::new(font_system, metrics);
     buffer.set_size(width, None);

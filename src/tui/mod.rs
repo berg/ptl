@@ -6,9 +6,9 @@ use std::io;
 use crossterm::{
     event::{self, Event, KeyCode, KeyModifiers},
     execute,
-    terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
+    terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
 };
-use ratatui::{Terminal, backend::CrosstermBackend};
+use ratatui::{backend::CrosstermBackend, Terminal};
 
 use crate::config::Config;
 use crate::error::PtlError;
@@ -23,12 +23,7 @@ pub fn run_interactive(config: &Config) -> Result<(), anyhow::Error> {
     let tape_px = printer.tape_width_px;
     let tape_mm = printer.status.media_width_mm;
 
-    let mut app = App::new(
-        config.font.clone(),
-        config.fontsize,
-        tape_px,
-        tape_mm,
-    );
+    let mut app = App::new(config.font.clone(), config.fontsize, tape_px, tape_mm);
     app.refresh_preview();
 
     // Setup terminal

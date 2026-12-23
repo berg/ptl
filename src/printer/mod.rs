@@ -23,13 +23,12 @@ use log::debug;
 use rusb::{DeviceHandle, GlobalContext};
 
 use crate::error::PtlError;
-use devices::{DeviceFlags, DeviceInfo, find_device, tape_mm_to_px};
+use devices::{find_device, tape_mm_to_px, DeviceFlags, DeviceInfo};
 use protocol::{
-    CMD_COMPRESSION_PACKBITS, CMD_INIT, CMD_MODE_AUTO_CUT, CMD_PRINT_CUT,
+    PrinterStatus, CMD_COMPRESSION_PACKBITS, CMD_INIT, CMD_MODE_AUTO_CUT, CMD_PRINT_CUT,
     CMD_RASTER_MODE_P700, CMD_RASTER_MODE_STANDARD, CMD_STATUS_REQUEST,
-    PrinterStatus,
 };
-use raster::{RasterLine, bitmap_to_raster_lines};
+use raster::{bitmap_to_raster_lines, RasterLine};
 
 const ENDPOINT_OUT: u8 = 0x02;
 const ENDPOINT_IN: u8 = 0x81;
@@ -80,7 +79,10 @@ impl PtouchDevice {
             candidates.into_iter().next().unwrap()
         };
 
-        debug!("Opening device: {} ({:04x}:{:04x})", info.name, info.vid, info.pid);
+        debug!(
+            "Opening device: {} ({:04x}:{:04x})",
+            info.name, info.vid, info.pid
+        );
 
         let handle = device.open()?;
 
@@ -102,7 +104,10 @@ impl PtouchDevice {
         dev.tape_width_px = tape_mm_to_px(dev.status.media_width_mm)
             .ok_or(PtlError::UnknownTapeWidth(dev.status.media_width_mm))?;
 
-        debug!("Tape width: {}mm = {}px", dev.status.media_width_mm, dev.tape_width_px);
+        debug!(
+            "Tape width: {}mm = {}px",
+            dev.status.media_width_mm, dev.tape_width_px
+        );
 
         Ok(dev)
     }
@@ -127,15 +132,25 @@ impl PtouchDevice {
         for attempt in 0..STATUS_RETRIES {
             std::thread::sleep(STATUS_RETRY_DELAY);
             let mut buf = [0u8; 32];
-            match self.handle.read_bulk(ENDPOINT_IN, &mut buf, TRANSFER_TIMEOUT) {
+            match self
+                .handle
+                .read_bulk(ENDPOINT_IN, &mut buf, TRANSFER_TIMEOUT)
+            {
                 Ok(32) => {
                     if let Some(status) = PrinterStatus::from_bytes(&buf) {
                         return Ok(status);
                     }
-                    debug!("Status read attempt {}: invalid response header", attempt + 1);
+                    debug!(
+                        "Status read attempt {}: invalid response header",
+                        attempt + 1
+                    );
                 }
                 Ok(n) => {
-                    debug!("Status read attempt {}: short read ({} bytes)", attempt + 1, n);
+                    debug!(
+                        "Status read attempt {}: short read ({} bytes)",
+                        attempt + 1,
+                        n
+                    );
                 }
                 Err(e) => {
                     debug!("Status read attempt {}: {}", attempt + 1, e);
@@ -201,7 +216,6 @@ impl PtouchDevice {
 
         Ok(())
     }
-
 }
 
 impl Drop for PtouchDevice {
