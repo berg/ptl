@@ -178,7 +178,7 @@ fn make_buffer(
     };
 
     let mut buffer = Buffer::new(font_system, metrics);
-    buffer.set_size(font_system, width, None);
-    buffer.set_text(font_system, text, &attrs, Shaping::Advanced, None);
+    buffer.set_size(width, None);
+    buffer.set_text(text, &attrs, Shaping::Advanced, None);
     buffer
 }
