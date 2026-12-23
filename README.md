@@ -142,6 +142,7 @@ ptl --output preview.png "Hello World"
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--cut` | off | Add cut marks before and between labels |
+| `--no-precut` | off | Don't have the printer cut the blank leader off ahead of the label |
 | `--pad <PX>` | `0` | Blank tape padding (pixels) on each side of every label |
 | `--font <FONT>` | `sans-serif` | Font name (e.g. `"DejaVu Sans"`) or path to a `.ttf`/`.otf` file |
 | `--fontsize <PX>` | auto | Font size in pixels (auto-sizes to tape height if omitted) |
@@ -161,10 +162,21 @@ ptl --output preview.png "Hello World"
 font = "sans-serif"       # font name or path to .ttf/.otf
 fontsize = 48.0           # pixels; omit for auto-sizing
 device = "04f9:2062"      # preferred printer VID:PID
+precut = true             # printer cuts off the blank leader (default: true)
 log_level = "warn"        # trace | debug | info | warn | error
 ```
 
 CLI flags override config file values.
+
+### Precut
+
+The print head sits about 25mm upstream of the cutter, so every job starts
+with a blank leader. On printers that support it (currently PT-2430PC and
+PT-P700), `ptl` asks the printer to cut that leader off by itself, so the
+label comes out at its proper length instead of needing one end trimmed by
+hand. The leader is still used up — only the trimming is automated. The
+printer skips the cut on very short labels. Pass `--no-precut` or set
+`precut = false` to turn it off.
 
 ## Examples
 

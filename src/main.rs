@@ -41,6 +41,11 @@ struct Cli {
     #[arg(long)]
     cut: bool,
 
+    /// Don't have the printer cut the blank leader off ahead of the label
+    /// (it does by default on models that support it)
+    #[arg(long)]
+    no_precut: bool,
+
     /// Pixels of blank tape padding around each label
     #[arg(long, default_value = "0", value_name = "PX")]
     pad: u32,
@@ -155,6 +160,7 @@ fn main() -> Result<()> {
     if let Some(f) = cli.font    { config.font = f; }
     if let Some(s) = cli.fontsize { config.fontsize = Some(s); }
     if let Some(d) = cli.device  { config.device = Some(d); }
+    if cli.no_precut { config.precut = false; }
 
     // --- dispatch -----------------------------------------------------------
 
@@ -205,6 +211,7 @@ fn cmd_info(config: &Config) -> Result<()> {
     println!("USB:          {:04x}:{:04x}", dev.info.vid, dev.info.pid);
     println!("DPI:          {}", dev.info.dpi);
     println!("Max pixels:   {}", dev.info.max_px);
+    println!("Precut:       {}", if dev.supports_precut() { "supported" } else { "not supported" });
     println!();
     println!("Tape width:   {}mm ({} pixels)", dev.status.media_width_mm, dev.tape_width_px);
     println!("Media type:   {}", dev.status.media_type_name());
@@ -243,7 +250,10 @@ fn cmd_print(
         println!("Wrote {} ({}×{}px)", out_path.display(), composed.width, composed.height);
     } else {
         let dev = printer.expect("printer open for non-PNG output");
-        dev.print_bitmap(&composed.pixels, composed.width, composed.height)?;
+        if config.precut && !dev.supports_precut() {
+            debug!("{} has no precut support; leader stays on the label", dev.info.name);
+        }
+        dev.print_bitmap(&composed.pixels, composed.width, composed.height, config.precut)?;
         println!("Printed ({}×{}px)", composed.width, composed.height);
     }
     Ok(())

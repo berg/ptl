@@ -38,7 +38,7 @@ pub fn run_interactive(config: &Config) -> Result<(), anyhow::Error> {
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
 
-    let result = run_loop(&mut terminal, &mut app, printer);
+    let result = run_loop(&mut terminal, &mut app, printer, config.precut);
 
     // Restore terminal
     disable_raw_mode()?;
@@ -51,6 +51,7 @@ fn run_loop(
     terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
     app: &mut App,
     printer: PtouchDevice,
+    precut: bool,
 ) -> Result<(), PtlError> {
     loop {
         terminal.draw(|f| ui::draw(f, app)).map_err(PtlError::Io)?;
@@ -83,7 +84,7 @@ fn run_loop(
                         app.tape_width_px,
                     ) {
                         Ok(bm) => {
-                            printer.print_bitmap(&bm.pixels, bm.width, bm.height)?;
+                            printer.print_bitmap(&bm.pixels, bm.width, bm.height, precut)?;
                             app.status_msg = "Printed!".to_string();
                         }
                         Err(e) => {

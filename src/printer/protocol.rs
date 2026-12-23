@@ -25,6 +25,13 @@ pub const CMD_RASTER_MODE_STANDARD: &[u8] = &[0x1B, 0x69, 0x52, 0x01];
 /// Enter raster graphics mode — PT-P700 / PT-P750W
 pub const CMD_RASTER_MODE_P700: &[u8] = &[0x1B, 0x69, 0x61, 0x01];
 
+/// Mode setting with auto-cut enabled (ESC i M 0x40). The print head sits
+/// ~25mm upstream of the cutter, so every job starts with a blank leader;
+/// with auto-cut on, the printer pauses early in the job and cuts that leader
+/// off rather than leaving it attached to the first label. The printer
+/// ignores this for very short prints.
+pub const CMD_MODE_AUTO_CUT: &[u8] = &[0x1B, 0x69, 0x4D, 0x40];
+
 /// Enable PackBits compression
 pub const CMD_COMPRESSION_PACKBITS: &[u8] = &[0x4D, 0x02];
 

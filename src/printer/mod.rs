@@ -25,7 +25,7 @@ use rusb::{DeviceHandle, GlobalContext};
 use crate::error::PtlError;
 use devices::{DeviceFlags, DeviceInfo, find_device, tape_mm_to_px};
 use protocol::{
-    CMD_COMPRESSION_PACKBITS, CMD_INIT, CMD_PRINT_CUT,
+    CMD_COMPRESSION_PACKBITS, CMD_INIT, CMD_MODE_AUTO_CUT, CMD_PRINT_CUT,
     CMD_RASTER_MODE_P700, CMD_RASTER_MODE_STANDARD, CMD_STATUS_REQUEST,
     PrinterStatus,
 };
@@ -145,12 +145,21 @@ impl PtouchDevice {
         Err(PtlError::Usb(rusb::Error::Timeout))
     }
 
+    /// Whether this printer can cut the blank leader off by itself.
+    pub fn supports_precut(&self) -> bool {
+        self.info.flags.contains(DeviceFlags::HAS_PRECUT)
+    }
+
     /// Print a pre-composed label bitmap and cut the tape.
+    ///
+    /// If `precut` is set and the printer supports it, the printer also cuts
+    /// off the blank leader ahead of the label.
     pub fn print_bitmap(
         &self,
         pixels: &[u8],
         width: u32,
         height: u32,
+        precut: bool,
     ) -> Result<(), PtlError> {
         let use_packbits = self.info.flags.contains(DeviceFlags::RASTER_PACKBITS);
         let use_p700_init = self.info.flags.contains(DeviceFlags::P700_INIT);
@@ -164,6 +173,11 @@ impl PtouchDevice {
 
         if use_packbits {
             self.send(CMD_COMPRESSION_PACKBITS)?;
+        }
+
+        if precut && self.supports_precut() {
+            debug!("Enabling auto-cut (precut) mode");
+            self.send(CMD_MODE_AUTO_CUT)?;
         }
 
         // Send leading blank lines for models that need them

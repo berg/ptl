@@ -24,6 +24,9 @@ bitflags! {
         const P700_INIT       = 1 << 1;
         /// Device is in P-Lite USB mode (unsupported)
         const PLITE           = 1 << 2;
+        /// Supports the auto-cut mode command (ESC i M 0x40): the printer cuts
+        /// off the blank leader itself instead of leaving it on the first label
+        const HAS_PRECUT      = 1 << 3;
     }
 }
 
@@ -62,7 +65,7 @@ pub static DEVICES: &[DeviceInfo] = &[
     DeviceInfo {
         vid: 0x04f9, pid: 0x202d, name: "PT-2430PC",
         max_px: 128, dpi: 180,
-        flags: DeviceFlags::empty(),
+        flags: DeviceFlags::HAS_PRECUT,
         pre_print_padding_px: 0,
     },
     DeviceInfo {
@@ -86,7 +89,9 @@ pub static DEVICES: &[DeviceInfo] = &[
     DeviceInfo {
         vid: 0x04f9, pid: 0x2061, name: "PT-P700",
         max_px: 128, dpi: 180,
-        flags: DeviceFlags::RASTER_PACKBITS.union(DeviceFlags::P700_INIT),
+        flags: DeviceFlags::RASTER_PACKBITS
+            .union(DeviceFlags::P700_INIT)
+            .union(DeviceFlags::HAS_PRECUT),
         pre_print_padding_px: 0,
     },
     DeviceInfo {

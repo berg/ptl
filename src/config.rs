@@ -12,6 +12,9 @@ pub struct Config {
     pub fontsize: Option<f32>,
     /// Preferred device as "vid:pid" hex string (e.g. "04f9:2062")
     pub device: Option<String>,
+    /// Have the printer cut the blank leader off before the label, on models
+    /// that support it
+    pub precut: bool,
     /// Log level string
     pub log_level: String,
 }
@@ -22,6 +25,7 @@ impl Default for Config {
             font: "sans-serif".to_string(),
             fontsize: None,
             device: None,
+            precut: true,
             log_level: "warn".to_string(),
         }
     }
